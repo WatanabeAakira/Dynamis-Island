@@ -2,7 +2,7 @@
   "name": "dynamis-island",
   "productName": "Dynamis Island",
   "appId": "com.dynamis.island",
-  "version": "0.4.4",
+  "version": "0.5.0",
   "description": "A Windows dynamic island for media controls, timers, weather, notifications, and productivity tools.",
   "main": "src/main.js",
   "scripts": {
@@ -47,7 +47,7 @@
         "nsis"
       ],
       "icon": "src/assets/dynamis.ico",
-      "artifactName": "Dynamis-Island-Setup-${version}.${ext}"
+      "artifactName": "KiraSpace-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,

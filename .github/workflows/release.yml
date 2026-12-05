@@ -64,7 +64,7 @@ jobs:
           }
 
           foreach ($asset in @($release.assets)) {
-            if ($asset.name -match '^Dynamis-Island-Setup-.*\.(exe|exe\.blockmap)$' -or $asset.name -eq 'latest.yml') {
+            if ($asset.name -match '^KiraSpace-Setup-.*\.(exe|exe\.blockmap)$' -or $asset.name -eq 'latest.yml') {
               Invoke-RestMethod -Uri "$api/assets/$($asset.id)" -Method Delete -Headers $headers
             }
           }
@@ -86,8 +86,8 @@ jobs:
           $tag = if ($env:RELEASE_TAG) { $env:RELEASE_TAG } else { $env:GITHUB_REF_NAME }
           $version = if ($tag.StartsWith('v')) { $tag.Substring(1) } else { $tag }
           $assets = @(
-            "dist/Dynamis-Island-Setup-$version.exe",
-            "dist/Dynamis-Island-Setup-$version.exe.blockmap",
+            "dist/KiraSpace-Setup-$version.exe",
+            "dist/KiraSpace-Setup-$version.exe.blockmap",
             "dist/latest.yml"
           )
           foreach ($asset in $assets) {

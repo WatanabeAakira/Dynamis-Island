@@ -2,14 +2,22 @@
 
 > A Dynamic Island-inspired application for Windows featuring media controls, lyrics, productivity tools, and system controls.
 
+![Platform: Windows 10 and 11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-2563eb)
+![Island shapes: Half-Pill and Full Pill](https://img.shields.io/badge/Island%20shapes-Half--Pill%20%7C%20Full%20Pill-7c3aed)
+![Installer: KiraSpace Setup](https://img.shields.io/badge/installer-KiraSpace--Setup-0f766e)
+
+[Download the latest KiraSpace installer](https://github.com/WatanabeAakira/Dynamis-Island/releases/latest)
+
 Dynamis Island is an Electron-based Windows desktop application. The Island appears at the top of the screen and can expand into a feature panel when the cursor hovers over or clicks the Island area, depending on the selected interaction settings.
 
 ## Features
 
 ### Island and Personalization
 
-- A transparent, frameless, always-on-top window positioned at the top center of the primary monitor.
+- Two Island shapes: **Half-Pill**, attached to the top edge, and **Full Pill**, a fully rounded floating capsule with configurable top spacing.
+- A transparent, frameless, always-on-top window centered at the top of the selected monitor or monitors.
 - Collapsed, hover/tab bar, and expanded modes, with transparent areas remaining click-through.
+- Switch shapes while the application is running. The selected shape and Full Pill spacing persist across restarts.
 - Animated size and position transitions, temporary pinning, and automatic hiding when a foreground application enters fullscreen mode.
 - Indonesian and English language options, custom accent colors, and an option to adapt the accent color to album artwork.
 - Configurable hover behavior, collapse delay, and song information visibility while the Island is collapsed.
@@ -61,6 +69,11 @@ These settings apply to both the Media lyrics panel and Mini Lyrics, and are sav
 - **Quick Notes** — Local notes with automatic saving.
 - **System Monitor** — CPU, RAM, disk, and network graphs and metrics, along with a process list. GPU and temperature data are not yet available because a supported sensor provider has not been implemented.
 
+### Network and Power
+
+- **Network Monitor** — Network activity graphs and optional monthly data accounting.
+- **Battery & Power** — Battery status, Windows power controls, and available recommendations.
+
 ### AI Assistant
 
 The **AI** tab is powered by Groq and requires an API key, which can be configured under **Settings → AI Assistant**.
@@ -71,12 +84,16 @@ Conversation history is stored locally in the application's user profile.
 
 ## Settings and Data
 
-The Settings window includes the following sections:
+The separate Settings window includes grouped navigation, settings search, the shared Global Accent Color, and a live Island preview. Previewing Compact, Hover, or Expanded mode does not change the running Island state.
+
+Settings pages include:
 
 - General
 - Language
 - Appearance
+- Island Shape
 - Behavior
+- Multi-Monitor
 - Clock
 - App Shortcuts
 - AI Assistant
@@ -86,6 +103,8 @@ The Settings window includes the following sections:
 - Quick Notes
 - Quick Settings
 - System Monitor
+- Network Monitor
+- Battery & Power
 - File Tray
 - Lyrics
 
@@ -147,8 +166,10 @@ npm run build:win
 This command builds the .NET 10 helper as a self-contained application and then creates a per-user NSIS installer in:
 
 ```text
-dist/Dynamis-Island-Setup-<version>.exe
+dist/KiraSpace-Setup-<version>.exe
 ```
+
+The installer file is named `KiraSpace-Setup-<version>.exe`; the installed application itself remains **Dynamis Island**. GitHub Actions uses the same name for the release installer and its `.blockmap` update asset.
 
 The target computer does not need a separate .NET runtime installation.
 

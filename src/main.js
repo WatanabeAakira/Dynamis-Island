@@ -24,6 +24,8 @@ const DEFAULT_SETTINGS = {
   ai: { model: 'llama-3.1-8b-instant', historyLimit: 20, ctxMedia: true, ctxWeather: true, ctxSchedule: true }, // asisten AI (kunci API disimpan terpisah)
   notif: { noticeMs: 7000, historyLimit: 50, showBody: true, captureWindows: true }, // pengaturan Notifikasi
   accent: '#8b9bff',
+  islandShape: 'half-pill',
+  islandTopSpacing: 12,
   clock: { timeFormat: '24h', dateFormat: 'long', showSeconds: true, showAdditionalInfo: true, analogSecondHand: true },
   accentFromCover: false,
   trackToast: true,     // info lagu saat berganti (mode collapse)
@@ -71,6 +73,8 @@ function loadSettings() {
   try {
     settings = { ...DEFAULT_SETTINGS, ...JSON.parse(fs.readFileSync(settingsPath(), 'utf8')) };
     settings.display = normalizeDisplayConfig(settings.display);
+    if (!['half-pill', 'full-pill'].includes(settings.islandShape)) settings.islandShape = DEFAULT_SETTINGS.islandShape;
+    settings.islandTopSpacing = Math.min(48, Math.max(0, Math.round(Number(settings.islandTopSpacing) || 0)));
   } catch {
     settings = { ...DEFAULT_SETTINGS };
     settings.display = normalizeDisplayConfig(settings.display);
@@ -134,7 +138,7 @@ function createIslandWindow(display, context) {
 function revealIsland(context) {
   const { window: island, display } = context;
   if (island.isDestroyed() || context.serviceOnly || (islandTrayHidden && !alarmTakeover)) return;
-  island.setBounds(islandManager.bounds(display));
+  island.setBounds(islandManager.bounds(display, settings));
   island.setAlwaysOnTop(true, 'screen-saver');
   if (!island.isVisible()) island.showInactive();
   island.moveTop();
@@ -458,8 +462,10 @@ ipcMain.handle('settings:get', () => settings && typeof settings === 'object' ? 
 
 ipcMain.handle('settings:set', (_e, patch) => {
   settings = mergeSettings(settings, patch, DEFAULT_SETTINGS);
+  if (!['half-pill', 'full-pill'].includes(settings.islandShape)) settings.islandShape = DEFAULT_SETTINGS.islandShape;
+  settings.islandTopSpacing = Math.min(48, Math.max(0, Math.round(Number(settings.islandTopSpacing) || 0)));
   saveSettings();
-  if (Object.prototype.hasOwnProperty.call(patch, 'display')) refreshIslandWindows();
+  if (Object.prototype.hasOwnProperty.call(patch, 'display') || Object.prototype.hasOwnProperty.call(patch, 'islandShape') || Object.prototype.hasOwnProperty.call(patch, 'islandTopSpacing')) refreshIslandWindows();
   applyAutoStart();
   broadcast('settings:changed', settings); // island dan window pengaturan ikut diperbarui
   if (patch.notif && Object.prototype.hasOwnProperty.call(patch.notif, 'captureWindows')) {
