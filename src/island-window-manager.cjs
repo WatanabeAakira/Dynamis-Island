@@ -66,11 +66,11 @@ class IslandWindowManager {
       if (existing) {
         existing.display = display;
         existing.serviceOnly = !targetIds.has(id);
-        existing.window.setBounds(this.bounds(display));
+        existing.window.setBounds(this.bounds(display, config));
       } else {
         const context = { id, display, serviceOnly: !targetIds.has(id), readyToShow: false, window: null, rect: null, rendererOver: false, ignoring: true, lastIgnoreAt: 0, hoverInside: false, hoverCount: 0, focusAllowed: false };
         context.window = this.createWindow(display, context);
-        context.window.setBounds(this.bounds(display));
+        context.window.setBounds(this.bounds(display, config));
         this.instances.set(id, context);
       }
     }
@@ -79,10 +79,11 @@ class IslandWindowManager {
     return this.values();
   }
 
-  bounds(display) {
+  bounds(display, config = {}) {
     const b = display.bounds;
     const width = Math.min(700, b.width);
-    return { x: Math.round(b.x + (b.width - width) / 2), y: b.y, width, height: 400 };
+    const spacing = config.islandShape === 'full-pill' ? Math.min(48, Math.max(0, Math.round(Number(config.islandTopSpacing) || 0))) : 0;
+    return { x: Math.round(b.x + (b.width - width) / 2), y: b.y, width, height: 400 + spacing };
   }
 
   close(displayId) {

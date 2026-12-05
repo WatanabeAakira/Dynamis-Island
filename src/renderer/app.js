@@ -57,6 +57,8 @@ function applySettings(s) {
   setLanguage(s.language);
   document.documentElement.lang = s.language === 'en' ? 'en' : 'id';
   document.documentElement.style.setProperty('--accent', s.accent);
+  island.dataset.shape = s.islandShape === 'full-pill' ? 'full-pill' : 'half-pill';
+  island.style.setProperty('--island-top-spacing', `${Math.min(48, Math.max(0, Number(s.islandTopSpacing) || 0))}px`);
   setAccentSettings(s.accentFromCover, s.accent);
   setLyricsOffset(s.lyricsOffset || 0);
   setToastEnabled(s.trackToast !== false);
@@ -508,6 +510,7 @@ window.api.onSettings((s) => {
   const languageChanged = settings.language !== s.language;
   const autoFullClosedChanged = (settings.autoFullClosed !== false) !== (s.autoFullClosed !== false);
   applySettings(s);
+  reportRect();
   window.dispatchEvent(new CustomEvent('island:settings', { detail: s }));
   if (autoFullClosedChanged) syncFullscreenMode('fullscreen-setting');
   if (languageChanged || activeTab === 'clock' || activeTab === 'network-monitor' || activeTab === 'battery-power') {

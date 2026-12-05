@@ -1,0 +1,38 @@
+/* Shared shell geometry used by the running Island and the isolated settings preview. */
+#island,
+.island-shape-surface {
+  border-radius: var(--shape-corners, 0 0 var(--r) var(--r));
+}
+
+#island[data-shape="full-pill"],
+.island-shape-surface[data-shape="full-pill"] {
+  --shape-corners: var(--r);
+}
+
+#island[data-shape="full-pill"] {
+  top: var(--island-top-spacing, 12px);
+}
+
+#island[data-shape="full-pill"] ~ .ear {
+  display: none;
+}
+
+.island-shape-surface[data-shape="full-pill"] {
+  top: var(--preview-top-spacing, 12px);
+}
+
+.island-shape-surface[data-mode="compact"] { --w: 188px; --h: 36px; --r: 18px; }
+.island-shape-surface[data-mode="hover"] { --w: min(380px, calc(100% - 16px)); --h: 46px; --r: 23px; }
+.island-shape-surface[data-mode="expanded"] { --w: min(650px, calc(100% - 16px)); --h: 260px; --r: 34px; }
+.island-shape-surface {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: var(--w);
+  height: var(--h);
+  background: #000;
+  color: #fff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .42);
+  transition: width .3s cubic-bezier(.2,.8,.2,1), height .3s cubic-bezier(.2,.8,.2,1), border-radius .3s, top .2s;
+}

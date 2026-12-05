@@ -19,10 +19,11 @@ function h(tag, attrs = {}, ...kids) {
 }
 const svg = (b) => `<svg viewBox="0 0 24 24" aria-hidden="true">${b}</svg>`;
 const IC = {
-  brand: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>'),
+  brand: svg('<path d="M3.5 16.5h4.1c1 0 1.7-.5 2.3-1.4l3.2-5.3c.8-1.4 2.8-1.4 3.7 0l3.7 6.7"/>'),
   general: svg('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
   appearance: svg('<path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.2 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>'),
   behavior: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>'),
+  island: svg('<rect x="3" y="4" width="18" height="8" rx="4"/><path d="M7 17h10M9 20h6"/>'),
   features: svg('<path d="M3.5 8L12 3.5 20.5 8v8L12 20.5 3.5 16z"/><path d="M3.5 8L12 12.5 20.5 8M12 12.5v8"/>'),
   lyrics: svg('<path d="M4 6.5h10M4 12h16M4 17.5h12"/>'),
   clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.5 2"/>'),
@@ -211,10 +212,12 @@ api.onSettings((s) => {
     return;
   }
   const changed = S.language !== s.language;
+  const appearanceChanged = S.accent !== s.accent || S.accentFromCover !== s.accentFromCover;
+  const islandChanged = S.islandShape !== s.islandShape || S.islandTopSpacing !== s.islandTopSpacing;
   S = s;
   document.documentElement.style.setProperty('--accent', /^#[0-9a-f]{6}$/i.test(S.accent || '') ? S.accent : '#ff9f0a');
   if (changed) { buildNav(); show(current); }
-  else if (current === 'display') show('display');
+  else if (current === 'display' || (current === 'island' && islandChanged) || (current === 'appearance' && appearanceChanged)) show(current);
 });
 
 api.onDisplaysChanged?.(() => { if (current === 'display') show('display'); });
@@ -223,17 +226,32 @@ api.onDisplaysChanged?.(() => { if (current === 'display') show('display'); });
 const ACCENTS = ['#8b9bff', '#6ee7b7', '#fbbf77', '#f7a1c4', '#7dd3fc', '#c4b5fd'];
 
 function pageGeneral(root) {
+  const en = S.language === 'en';
   const dirText = h('small', {}, 'Memuat...');
-  const dirRow = h('div', { class: 'row' }, h('div', { class: 'rt' }, h('b', {}, 'Folder data'), dirText), h('div', { class: 'rc' }, h('button', { class: 'btn', type: 'button', onclick: () => api.openDataDir() }, 'Buka folder')));
+  const dirRow = h('div', { class: 'row' }, h('div', { class: 'rt' }, h('b', {}, en ? 'Data folder' : 'Folder data'), dirText), h('div', { class: 'rc' }, h('button', { class: 'btn', type: 'button', onclick: () => api.openDataDir() }, en ? 'Open folder' : 'Buka folder')));
   const ver = h('small', {}, '');
-  api.appInfo().then((i) => { dirText.textContent = i.dataDir; ver.textContent = `Versi ${i.version}`; });
+  const updateStatus = h('small', { class: 'update-status' }, '');
+  const updateButton = h('button', { class: 'btn update-button', type: 'button', onclick: async () => {
+    updateButton.disabled = true;
+    updateStatus.textContent = en ? 'Checking for updates...' : 'Memeriksa pembaruan...';
+    try { const result = await api.checkUpdates(); updateStatus.textContent = result.message; }
+    catch (error) { updateStatus.textContent = error?.message || (en ? 'Could not check for updates.' : 'Gagal memeriksa pembaruan.'); }
+    updateButton.disabled = false;
+  } }, en ? '↻  Check for Updates' : '↻  Periksa Pembaruan');
+  api.appInfo().then((i) => { dirText.textContent = i.dataDir; ver.textContent = `${en ? 'Version' : 'Versi'} ${i.version}`; });
+  const content = h('div', { class: 'general-grid' },
+    group(en ? 'Startup & Launch' : 'Mulai Otomatis', en ? 'Control when Dynamis Island starts.' : 'Atur kapan Dynamis Island mulai berjalan.', IC.behavior,
+      row(en ? 'Launch when Windows starts' : 'Jalankan saat Windows menyala', en ? 'Start Dynamis Island automatically when your computer boots.' : 'Island langsung aktif setelah komputer dinyalakan. Berlaku setelah aplikasi di-build menjadi .exe.', toggle(S.autoStart, (v) => save({ autoStart: v })))),
+    group(en ? 'Application Data' : 'Data Aplikasi', en ? 'Local application data and storage.' : 'Lokasi data lokal aplikasi.', IC.tray, dirRow),
+    group(en ? 'Application Control' : 'Kontrol Aplikasi', en ? 'Manage the running state of the application.' : 'Kelola sesi aplikasi dan proses yang sedang berjalan.', IC.general,
+      row(en ? 'Quit the app' : 'Keluar dari aplikasi', en ? 'Close Dynamis Island and all active timers and alarms.' : 'Tutup Dynamis Island dan semua timer serta alarm aktif.', h('button', { class: 'btn danger', type: 'button', onclick: () => api.quit() }, en ? 'Quit' : 'Keluar'))),
+    group(en ? 'Updates' : 'Pembaruan', en ? 'Current version and update status.' : 'Versi dan pembaruan aplikasi.', IC.behavior,
+      row(en ? 'Current version' : 'Versi saat ini', en ? 'Version of the running application.' : 'Informasi versi dari aplikasi yang sedang berjalan.', ver),
+      row(en ? 'Updates' : 'Pembaruan', h('span', { class: 'update-description' }, updateStatus), updateButton)));
   root.append(
-    card(
-      row('Jalankan saat Windows menyala', 'Island langsung aktif setelah komputer dinyalakan. Berlaku setelah aplikasi di-build menjadi .exe.', toggle(S.autoStart, (v) => save({ autoStart: v }))),
-      dirRow,
-      row('Keluar dari aplikasi', 'Menutup island beserta semua timer dan alarm yang sedang berjalan.', h('button', { class: 'btn danger', type: 'button', onclick: () => api.quit() }, 'Keluar'))
-    ),
-    h('div', { class: 'card about' }, h('i', { html: IC.brand }), h('div', {}, h('b', {}, 'Dynamis Island'), ver))
+    h('div', { class: 'welcome-banner' }, h('span', { class: 'welcome-icon', html: IC.island }), h('div', {}, h('b', {}, en ? 'Get the most out of Dynamis Island' : 'Maksimalkan penggunaan Dynamis Island'), h('small', {}, en ? 'A desktop companion for productivity, focus, and everyday workflows.' : 'Teman desktop untuk bantu produktivitas, fokus, dan aktivitas harian.'))),
+    content,
+    h('div', { class: 'card about' }, h('i', { html: IC.brand }), h('div', {}, h('b', {}, 'Dynamis Island'), ver), h('span', { class: 'about-caption' }, en ? 'Desktop Companion' : 'Teman Desktop'))
   );
 }
 
@@ -346,8 +364,75 @@ function pageAppearance(root) {
   mark(S.accent);
   root.append(card(
     row('Warna aksen', 'Dipakai untuk ikon tab aktif, progress bar, dan sorotan lain di island.', wrap),
-    row('Ikuti warna cover lagu', 'Warna aksen berubah mengikuti warna dominan cover lagu yang sedang diputar.', toggle(S.accentFromCover, (v) => save({ accentFromCover: v })))
+    row('Ikuti warna cover lagu', 'Warna aksen berubah mengikuti warna dominan cover lagu yang sedang diputar.', toggle(S.accentFromCover, (v) => save({ accentFromCover: v }))),
+    row('Bentuk dan posisi Island', 'Pilih Half-Pill atau Full Pill dan lihat preview langsung.', h('button', { class: 'btn', type: 'button', onclick: () => show('island') }, 'Atur Island'))
   ));
+}
+
+function pageIsland(root) {
+  let previewMode = 'compact';
+  const initialShape = S.islandShape === 'full-pill' ? 'full-pill' : 'half-pill';
+  const options = h('div', { class: 'shape-options' });
+  const preview = h('div', { class: 'shape-preview' });
+  const surface = h('div', { class: 'island-shape-surface', 'data-shape': initialShape, 'data-mode': previewMode },
+    h('div', { class: 'shape-preview-topline' }, h('span', {}, 'Dynamis Island'), h('span', { class: 'shape-preview-state' }, 'COMPACT')),
+    h('div', { class: 'shape-preview-tabs' }, ...['●', '◷', '♫', '☼'].map((icon, index) => h('span', { class: index === 0 ? 'active' : '' }, icon))),
+    h('div', { class: 'shape-preview-content', hidden: true }, h('i', {}, '◉'), h('span', {}, 'Island content preview')));
+  preview.append(surface);
+  const modeButtons = h('div', { class: 'shape-preview-modes', role: 'group', 'aria-label': 'Preview state' });
+  const updatePreview = () => {
+    surface.dataset.shape = S.islandShape === 'full-pill' ? 'full-pill' : 'half-pill';
+    surface.dataset.mode = previewMode;
+    surface.style.setProperty('--preview-top-spacing', `${Number(S.islandTopSpacing) || 0}px`);
+    surface.querySelector('.shape-preview-state').textContent = previewMode.toUpperCase();
+    surface.querySelector('.shape-preview-content').hidden = previewMode === 'compact';
+    modeButtons.querySelectorAll('button').forEach((button) => {
+      const selected = button.dataset.mode === previewMode;
+      button.classList.toggle('selected', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+  };
+  for (const [mode, label] of [['compact', 'Compact'], ['hover', 'Hover'], ['expanded', 'Expanded']]) {
+    modeButtons.append(h('button', { type: 'button', 'data-mode': mode, class: mode === previewMode ? 'selected' : '', 'aria-pressed': String(mode === previewMode), onclick: () => { previewMode = mode; updatePreview(); } }, label));
+  }
+  for (const [value, title, description, silhouette] of [
+    ['half-pill', 'Half-Pill', 'Nempel ke tepi atas monitor dengan sisi atas rata.', 'half'],
+    ['full-pill', 'Full Pill', 'Capsule membulat yang mengambang di bawah tepi monitor.', 'full']
+  ]) {
+    const option = h('button', { type: 'button', class: `shape-option${initialShape === value ? ' selected' : ''}`, 'aria-pressed': String(initialShape === value), onclick: async () => { S = await save({ islandShape: value }); updatePreview(); updateSpacingAvailability(); } },
+      h('span', { class: `shape-option-art ${silhouette}`, 'aria-hidden': 'true' }),
+      h('span', { class: 'shape-option-copy' }, h('b', {}, title), h('small', {}, description)));
+    option.dataset.shape = value;
+    options.append(option);
+  }
+  const markShape = () => options.querySelectorAll('.shape-option').forEach((option) => {
+    const selected = option.dataset.shape === (S.islandShape === 'full-pill' ? 'full-pill' : 'half-pill');
+    option.classList.toggle('selected', selected);
+    option.setAttribute('aria-pressed', String(selected));
+  });
+  const spacing = h('input', { class: 'shape-spacing', type: 'range', min: 0, max: 48, step: 1, value: Number(S.islandTopSpacing ?? 12), 'aria-label': 'Jarak Full Pill dari tepi atas' });
+  const spacingValue = h('output', {}, `${Number(S.islandTopSpacing ?? 12)} px`);
+  const spacingRow = row('Jarak dari tepi atas', 'Khusus Full Pill. Nilai dalam DIP mengikuti skala DPI Windows.', h('div', { class: 'shape-spacing-control' }, spacing, spacingValue));
+  function updateSpacingAvailability() {
+    spacing.disabled = S.islandShape !== 'full-pill';
+    spacingRow.classList.toggle('is-disabled', spacing.disabled);
+    markShape();
+  }
+  spacing.addEventListener('input', () => {
+    spacingValue.value = `${spacing.value} px`;
+    spacingValue.textContent = `${spacing.value} px`;
+    surface.style.setProperty('--preview-top-spacing', `${spacing.value}px`);
+  });
+  spacing.addEventListener('change', async () => { S = await save({ islandTopSpacing: Number(spacing.value) }); updatePreview(); });
+  root.append(
+    group('Pilih bentuk Island', 'Pilihan langsung diterapkan ke semua monitor dan disimpan untuk sesi berikutnya.', IC.island, options),
+    group('Live Preview', 'Preview memakai geometri yang sama dengan Island. Ubah status di sini tanpa mengubah Island aktif.', IC.island, modeButtons, preview),
+    group('Posisi', 'Monitor dan posisi horizontal mengikuti konfigurasi Multi-Monitor yang sudah ada.', IC.appearance,
+      spacingRow,
+      h('p', { class: 'note' }, 'Half-Pill tetap menempel di tepi monitor. Pilih monitor di halaman Multi-Monitor.'))
+  );
+  updatePreview();
+  updateSpacingAvailability();
 }
 
 function pageBehavior(root) {
@@ -730,6 +815,7 @@ const PAGES = {
   general: { title: 'Umum', desc: 'Pengaturan dasar aplikasi.', icon: IC.general, build: pageGeneral },
   language: { title: 'Bahasa', desc: 'Atur bahasa yang dipakai aplikasi.', icon: IC.general, build: pageLanguage },
   appearance: { title: 'Tampilan', desc: 'Warna dan gaya island.', icon: IC.appearance, build: pageAppearance },
+  island: { title: 'Bentuk Island', desc: 'Pilih siluet dan atur posisi Island di monitor.', icon: IC.island, build: pageIsland },
   behavior: { title: 'Perilaku', desc: 'Kapan island terbuka dan tertutup.', icon: IC.behavior, build: pageBehavior },
   display: { title: 'Multi-Monitor', desc: 'Atur Island untuk setiap display yang terhubung.', icon: IC.appearance, build: pageDisplay },
   clock: { title: 'Jam', desc: 'Format waktu, tanggal, dan tampilan jam.', icon: IC.clock, build: pageClock },
@@ -813,19 +899,24 @@ const NAV = [
 
 // Warna ikon per halaman (gaya ikon sistem macOS)
 const TILE = { general: '#8e8e93', language: '#5e5ce6', appearance: '#0a84ff', behavior: '#ff9f0a', clock: '#0a84ff', ai: '#bf5af2', translation: '#5d9a73', notif: '#ff453a', apps: '#30b0c7', tray: '#5e5ce6', lyrics: '#ff375f', clipboard: '#8b5cf6', notes: '#c084fc', 'quick-settings':'#38bdf8','system-monitor':'#22d3ee','network-monitor':'var(--accent)','battery-power':'var(--accent)' };
-const SECTIONS = [{ id: 'general' }, { id: 'language' }, { id: 'appearance' }, { id: 'behavior' }, { sec: 'Display', ids: ['display'] }, { sec: 'Fitur', ids: ['ai', 'translation', 'notif', 'apps', 'tray', 'lyrics', 'clock', 'clipboard', 'notes','quick-settings','system-monitor','network-monitor','battery-power'] }];
+const SECTIONS = [
+  { sec: 'GENERAL', ids: ['general', 'language', 'appearance', 'behavior'] },
+  { sec: 'ISLAND & DISPLAY', ids: ['island', 'display'] },
+  { sec: 'FEATURES', ids: ['ai', 'translation', 'notif', 'apps', 'tray', 'lyrics', 'clock', 'clipboard', 'notes', 'quick-settings', 'system-monitor', 'network-monitor', 'battery-power'] }
+];
 
 let current = 'general';
 function show(id) {
   if (!PAGES[id]) id = 'general';
   if (!S || typeof S !== 'object') S = { language: 'id', accent: '#ff9f0a' };
   current = id;
+  try { localStorage.setItem('dynamis-settings-page', id); } catch {}
   setLanguage(S.language);
   const p = PAGES[id];
   document.documentElement.style.setProperty('--accent', /^#[0-9a-f]{6}$/i.test(S.accent || '') ? S.accent : '#ff9f0a');
   document.getElementById('bt').textContent = p.title;
   const main = document.getElementById('main');
-  main.replaceChildren(h('div', { class: 'phead' },
+  main.replaceChildren(h('div', { class: 'settings-breadcrumb' }, h('span', {}, 'Pengaturan'), h('span', { 'aria-hidden': 'true' }, '›'), h('b', {}, p.title)), h('div', { class: 'phead' },
     h('i', { html: p.icon, style: `background:${TILE[id]}` }),
     h('div', {}, h('h1', {}, p.title), h('p', {}, p.desc))));
   p.build(main);
@@ -894,13 +985,8 @@ function buildNav() {
     const next = event.key === 'ArrowDown' ? Math.min(results.length - 1, index + 1) : Math.max(0, index - 1);
     if (results.length) { event.preventDefault(); results[next]?.focus(); }
   });
-  const version = h('small', {}, 'Loading version…');
-  const updateStatus = h('small', { class: 'update-status' }, '');
-  const updateButton = h('button', { class: 'update-button', type: 'button', onclick: async () => { updateButton.disabled = true; updateStatus.textContent = 'Checking…'; const result = await api.checkUpdates(); updateStatus.textContent = result.message; updateButton.disabled = false; } }, '↻  Check for Updates');
-  api.appInfo().then((info) => { version.textContent = `v${info.version}`; });
   document.getElementById('side').replaceChildren(
-    h('div', { class: 'sidebar-top' }, h('div', { class: 'profile' }, h('i', { html: IC.brand }), h('div', {}, h('b', {}, 'Dynamis Island'), h('small', {}, 'Settings'))), searchWrap, nav),
-    h('div', { class: 'sidebar-footer' }, h('div', { class: 'footer-brand' }, h('i', { html: IC.brand }), h('div', {}, h('b', {}, 'Dynamis Island'), version)), updateStatus, updateButton));
+    h('div', { class: 'sidebar-top' }, h('div', { class: 'profile' }, h('i', { html: IC.brand }), h('div', {}, h('b', {}, 'Dynamis Island'), h('small', {}, 'Desktop Companion'))), searchWrap, nav));
   searchInput.addEventListener('keydown', (event) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); searchInput.focus(); } });
   document.addEventListener('keydown', (event) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); searchInput.focus(); } });
   localizeTree(document.body, S.language);
@@ -919,7 +1005,9 @@ async function init() {
     setLanguage(S.language);
     watchLocale(document.body, () => S.language);
     buildNav();
-    show((location.hash || '').slice(1) || 'general');
+    let remembered = 'general';
+    try { remembered = localStorage.getItem('dynamis-settings-page') || remembered; } catch {}
+    show((location.hash || '').slice(1) || remembered);
     api.onSettingsPage((p) => show(p));
   } catch (error) {
     console.error('[settings] initialization failed:', error);

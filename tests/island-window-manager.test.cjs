@@ -44,6 +44,19 @@ test('all mode creates independent contexts and keeps negative/vertical coordina
   assert.equal(manager.get('33').window.bounds.y, -900);
 });
 
+test('Full Pill spacing expands monitor bounds and changing shape repositions existing windows', () => {
+  const { manager, created, closed } = fixture();
+  manager.sync(displays, { mode: 'all', islandShape: 'half-pill', islandTopSpacing: 12 });
+  const originalWindows = manager.values().map((context) => context.window);
+  assert.equal(manager.get('11').window.bounds.height, 400);
+  manager.sync(displays, { mode: 'all', islandShape: 'full-pill', islandTopSpacing: 24 });
+  assert.deepEqual(manager.values().map((context) => context.window), originalWindows);
+  assert.equal(manager.get('11').window.bounds.height, 424);
+  assert.equal(manager.get('22').window.bounds.y, 120);
+  assert.equal(created.length, 3);
+  assert.deepEqual(closed, []);
+});
+
 test('custom mode retains only saved visible displays', () => {
   const { manager } = fixture();
   manager.sync(displays, { mode: 'custom', monitors: { 22: true } });
