@@ -13,7 +13,7 @@
   top: var(--island-top-spacing, 12px);
 }
 
-#island[data-shape="full-pill"] ~ .ear {
+#island[data-shape="full-pill"] .ear {
   display: none;
 }
 

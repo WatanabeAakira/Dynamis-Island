@@ -329,7 +329,8 @@ function tick() {
   pill.classList.toggle('timing', !!info);
 }
 tick();
-setInterval(tick, 250);
+// Pill text only changes once per second; avoid rebuilding locale time four times per second.
+setInterval(tick, 1000);
 onAnyTimer(tick);
 
 // ---------- Laporkan area island ke main process (untuk deteksi kursor saat drag) ----------
