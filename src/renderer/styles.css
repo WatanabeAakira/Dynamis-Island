@@ -547,6 +547,10 @@ input[type="range"] { width: 130px; accent-color: var(--accent); }
 #island.mini #pill-lyric { display: block; }
 #island.mini #pill-lyric { display: flex; }
 #pill-lyric .mini-original, #pill-lyric .mini-romaji { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pill-lyric .mini-original.has-words { display: block; max-height: 2.1em; white-space: normal; }
+#pill-lyric .mini-word { background: linear-gradient(90deg, #fff var(--f, 0%), rgba(236, 240, 255, .48) var(--f, 0%)); -webkit-background-clip: text; background-clip: text; color: transparent; transition: text-shadow .18s ease; }
+#pill-lyric .mini-word.done { background: none; color: rgba(236, 240, 255, .62); }
+#pill-lyric .mini-word.active { text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 72%, transparent); }
 #pill-lyric .mini-romaji { font-size: .68em; line-height: 1.05; opacity: .72; }
 #pill-lyric.swap { animation: lyricMiniIn var(--lyric-duration,420ms) var(--ease) both; }
 @keyframes lyricIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
@@ -556,7 +560,9 @@ input[type="range"] { width: 130px; accent-color: var(--accent); }
 #pill-lyric.swap[data-animation="morph"] { animation-name: lyricMiniMorph; }
 #pill-lyric.swap[data-animation="wave"] { animation-name: lyricMiniWave; }
 #pill-lyric.swap[data-animation="cinematic"] { animation-name: lyricMiniCinematic; }
+#pill-lyric.has-words.swap { animation-name: lyricMiniKaraoke; }
 @keyframes lyricMiniIn { from { opacity: var(--lyric-start-opacity,.68); transform: translateY(var(--lyric-distance,12px)); } to { opacity: 1; transform: none; } }
+@keyframes lyricMiniKaraoke { from { opacity: .42; transform: translateY(calc(var(--lyric-distance,12px) + 4px)) scale(.94); } to { opacity: 1; transform: none; } }
 @keyframes lyricMiniSubtle { from { opacity: .7; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 @keyframes lyricMiniKinetic { from { opacity: .3; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes lyricMiniElastic { 0% { opacity: .4; transform: translateY(14px) scale(.96); } 72% { opacity: 1; transform: translateY(-2px) scale(1.015); } 100% { transform: none; } }
@@ -1673,6 +1679,7 @@ input[type="range"] { width: 130px; accent-color: var(--accent); }
 .l-slot.next { align-self: start; }
 .l-slot.cur { font-size: 15px; font-weight: 700; line-height: 1.1; color: #fff; text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent), 0 0 3px rgba(255, 255, 255, .2); }
 .l-slot .l-original { display: -webkit-box; flex: none; width: 100%; max-width: 100%; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.l-slot .l-original.has-words { display: block; max-height: 2.2em; }
 .l-slot .l-romaji { display: block; flex: none; width: 100%; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .68em; line-height: 1.05; font-weight: 500; color: rgba(236, 240, 255, .72); text-shadow: none; }
 .l-slot.cur .l-romaji { display: -webkit-box; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .l-slot .w { background: linear-gradient(90deg, #fff var(--f, 0%), rgba(236, 240, 255, .4) var(--f, 0%)); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -1689,6 +1696,7 @@ input[type="range"] { width: 130px; accent-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   .l-track,.l-track.is-moving,.l-track.is-moving .w { animation: none !important; transform: none !important; opacity: 1 !important; }
   #pill-lyric.swap { animation: none !important; }
+  #pill-lyric .mini-word { transition: none; }
 }
 
 /* Marquee untuk teks panjang */

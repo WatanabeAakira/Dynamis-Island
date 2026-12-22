@@ -235,6 +235,7 @@ export function createPanel(root, opts = {}) {
     original.className = 'l-original';
     cur.append(original);
     if (L.displayMode !== 'romaji' && line.words && line.words.length) {
+      original.classList.add('has-words');
       for (const w of line.words) {
         const s = document.createElement('span');
         s.className = 'w';
@@ -316,7 +317,8 @@ export function initMini({ getPos }) {
   originalEl.className = 'mini-original'; romajiEl.className = 'mini-romaji';
   lyric.replaceChildren(originalEl, romajiEl);
   const MIN_W = 188, MAX_W = 440;
-  let armed = false, raf = 0, lastText = null;
+  let armed = false, raf = 0, lastText = null, lastLine = null, lastDisplayMode = '';
+  let miniWordSpans = [], miniActiveWord = -1;
 
   document.addEventListener('island:modechange', (e) => {
     const d = e.detail;
@@ -335,6 +337,7 @@ export function initMini({ getPos }) {
       cancelAnimationFrame(raf);
       raf = 0;
       lastText = null;
+      lastLine = null;
       island.classList.remove('mini');
     }
   }
@@ -347,23 +350,65 @@ export function initMini({ getPos }) {
 
   function tick() {
     raf = requestAnimationFrame(tick);
-    const idx = indexAt(getPos());
+    const position = getPos();
+    const idx = indexAt(position);
     const line = idx >= 0 ? L.lines[idx] : null;
     const original = (line && line.text.trim()) || '\u266A';
     const romaji = line?.romaji || original;
     const display = L.displayMode === 'romaji' ? romaji : original;
     const showRomaji = L.displayMode === 'both' && romaji !== original;
     const text = `${display}\0${showRomaji ? romaji : ''}`;
-    if (text === lastText) return;
-    lastText = text;
-    originalEl.textContent = display;
-    romajiEl.textContent = showRomaji ? romaji : '';
-    romajiEl.hidden = !showRomaji;
-    const measured = showRomaji ? (ctx.measureText(display).width > ctx.measureText(romaji).width ? display : romaji) : display;
-    island.style.setProperty('--mini-w', widthFor(measured) + 'px');
-    applyLyricAnimation(lyric);
-    lyric.classList.remove('swap');
-    void lyric.offsetWidth;
-    lyric.classList.add('swap');
+    if (text !== lastText || line !== lastLine || L.displayMode !== lastDisplayMode) {
+      lastText = text;
+      lastLine = line;
+      lastDisplayMode = L.displayMode;
+      originalEl.replaceChildren();
+      miniWordSpans = [];
+      miniActiveWord = -1;
+      const words = L.displayMode !== 'romaji' ? line?.words : null;
+      originalEl.classList.toggle('has-words', !!words?.length);
+      lyric.classList.toggle('has-words', !!words?.length);
+      if (words?.length) {
+        for (const word of words) {
+          const span = document.createElement('span');
+          span.className = 'mini-word';
+          span.textContent = word.text;
+          span.style.setProperty('--f', '0%');
+          originalEl.append(span);
+          miniWordSpans.push(span);
+        }
+      } else {
+        originalEl.textContent = display;
+      }
+      romajiEl.textContent = showRomaji ? romaji : '';
+      romajiEl.hidden = !showRomaji;
+      const measured = showRomaji ? (ctx.measureText(display).width > ctx.measureText(romaji).width ? display : romaji) : display;
+      island.style.setProperty('--mini-w', widthFor(measured) + 'px');
+      applyLyricAnimation(lyric);
+      lyric.classList.remove('swap');
+      void lyric.offsetWidth;
+      lyric.classList.add('swap');
+    }
+
+    if (miniWordSpans.length && line?.words) {
+      const t = position + LEAD_MS + offsetMs;
+      const wordIndex = activeWordAt(line.words, t);
+      if (wordIndex !== miniActiveWord) {
+        miniActiveWord = wordIndex;
+        miniWordSpans.forEach((span, i) => {
+          span.classList.toggle('done', i < wordIndex);
+          span.classList.toggle('active', i === wordIndex);
+          if (i !== wordIndex) span.style.setProperty('--f', i < wordIndex ? '100%' : '0%');
+        });
+      }
+      if (wordIndex >= 0) {
+        const word = line.words[wordIndex];
+        const duration = Math.max(1, (word.end ?? word.t + 150) - word.t);
+        const fill = Math.round(Math.max(0, Math.min(1, (t - word.t) / duration)) * 100);
+        const span = miniWordSpans[wordIndex];
+        if (span.style.getPropertyValue('--f') !== `${fill}%`) span.style.setProperty('--f', `${fill}%`);
+        span.classList.toggle('done', t >= word.end);
+      }
+    }
   }
 }

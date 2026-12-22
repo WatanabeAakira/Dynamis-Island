@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { readFile } = require('node:fs/promises');
 const path = require('node:path');
+const { parseLrc } = require('../src/lyrics-parser');
 
 let lyrics;
 async function loadLyrics() {
@@ -24,6 +25,11 @@ test('Enhanced LRC karaoke finds the active word at timestamp boundaries', async
   assert.equal(activeWordAt([], 100), -1);
 });
 
+test('Enhanced LRC keeps spaces between parsed words', () => {
+  const parsed = parseLrc('[00:01.00]<00:01.00>Do<00:01.20>you <00:01.50>love');
+  assert.deepEqual(parsed.lines[0].words.map((word) => word.text), ['Do', 'you ', 'love']);
+});
+
 test('lyrics transitions follow playback direction and respect reduced motion', async () => {
   const [renderer, css] = await Promise.all([
     readFile(path.join(__dirname, '../src/renderer/lyrics.js'), 'utf8'),
@@ -33,6 +39,10 @@ test('lyrics transitions follow playback direction and respect reduced motion', 
   assert.match(renderer, /span\.classList\.toggle\('done', i < wordIndex\)/);
   assert.match(renderer, /classList\.toggle\('done', t >= word\.end\)/);
   assert.match(css, /\.l-slot \.w\.done\s*\{[^}]*color:\s*rgba\(236, 240, 255, \.52\)/);
+  assert.match(css, /\.l-slot \.l-original\.has-words\s*\{[^}]*display:\s*block/);
+  assert.match(css, /#pill-lyric\.has-words\.swap\s*\{\s*animation-name:\s*lyricMiniKaraoke/);
+  assert.match(renderer, /span\.className = 'mini-word'/);
+  assert.match(renderer, /activeWordAt\(line\.words, t\)/);
   assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)\s*\{\s*\.l-track/);
   assert.match(css, /#pill-lyric\.swap\s*\{\s*animation:\s*none !important/);
 });
